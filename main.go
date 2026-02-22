@@ -30,6 +30,8 @@ func initDB() error {
 		return err
 	}
 
+	log.Println("Connection to PG initiated...")
+
 	// Retry connection — DB may not be ready immediately
 	for i := 0; i < 10; i++ {
 		if err = db.Ping(); err == nil {
@@ -42,11 +44,15 @@ func initDB() error {
 		return fmt.Errorf("could not connect to database: %w", err)
 	}
 
+	log.Println("PG is ready!")
+
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS visits (
 		id SERIAL PRIMARY KEY,
 		visited_at TIMESTAMP DEFAULT NOW(),
 		remote_addr TEXT
 	)`)
+	log.Println("VISITS table created!")
+
 	return err
 }
 
