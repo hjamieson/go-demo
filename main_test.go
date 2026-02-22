@@ -34,19 +34,3 @@ func TestHealthHandler(t *testing.T) {
 		t.Errorf("expected 'ok' in response body")
 	}
 }
-
-func deathHandler(w http.ResponseWriter, r *http.Request) {
-	http.Error(w, "you are dead!", http.StatusInternalServerError)
-}
-
-func TestDeathHandler(t *testing.T) {
-	req := httptest.NewRequest("GET", "/death", nil)
-	w := httptest.NewRecorder()
-
-	deathHandler(w, req)
-
-	if w.Code != http.StatusInternalServerError {
-		t.Errorf("death!")
-	}
-}
-
