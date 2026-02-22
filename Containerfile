@@ -1,29 +1,40 @@
-# ---- Stage 1: Builder ----
-# Full Go toolchain to compile our app
-FROM golang:1.24 AS builder
+# Centralizes the Go version so all stages stay in sync
+FROM golang:1.24 AS base
 
 WORKDIR /build
-
-# Copy module files first (layer cache optimization)
 COPY go.mod .
-
-# Download dependencies (cached unless go.mod changes)
 RUN go mod download
 
-# Copy source and build
-COPY main.go .
+# ---- Stage 2: Test ----
+# Runs unit tests — build fails here if tests fail
+FROM base AS test
 
-# Build a fully static binary
+COPY . .
+RUN go test -v ./...
+
+# ---- Stage 3: Builder ----
+# Only runs if tests pass
+FROM test AS builder
+
+COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o server .
 
-# ---- Stage 2: Final Image ----
-# Completely empty base image
-FROM alpine:latest
+# ---- Stage 4: Development ----
+# Includes shell and debugging tools, never used in production
+FROM alpine:latest AS development
+
+RUN apk add --no-cache curl bash
+COPY --from=builder /build/server /server
 RUN mkdir -p /data
 
-# Copy ONLY the compiled binary from the builder stage
+EXPOSE 8080
+CMD ["/server"]
+
+# ---- Stage 5: Production ----
+# Minimal, hardened, no extras
+FROM scratch AS production
+
 COPY --from=builder /build/server /server
 
 EXPOSE 8080
-
 CMD ["/server"]
